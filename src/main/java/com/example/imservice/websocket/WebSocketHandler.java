@@ -81,7 +81,7 @@ public class WebSocketHandler implements org.springframework.web.socket.WebSocke
         try {
             // Parse incoming message
             String payload = message.getPayload().toString();
-            WebSocketMessage wsMessage = objectMapper.readValue(payload, WebSocketMessage.class);
+            WebSocketHandler.WebSocketMessage wsMessage = objectMapper.readValue(payload, WebSocketHandler.WebSocketMessage.class);
             
             // Handle different message types
             switch (wsMessage.getType()) {
