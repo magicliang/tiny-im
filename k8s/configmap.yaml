@@ -1,0 +1,84 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: im-service-config
+  namespace: im-service
+data:
+  application.yml: |
+    server:
+      port: 8080
+      servlet:
+        context-path: /api
+
+    spring:
+      application:
+        name: im-service
+      
+      # H2 Database Configuration
+      datasource:
+        url: jdbc:h2:mem:imdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+        driver-class-name: org.h2.Driver
+        username: sa
+        password: 
+        
+      h2:
+        console:
+          enabled: true
+          path: /h2-console
+          
+      jpa:
+        hibernate:
+          ddl-auto: create-drop
+        show-sql: false
+        properties:
+          hibernate:
+            dialect: org.hibernate.dialect.H2Dialect
+            format_sql: false
+            
+      # Redis Configuration
+      redis:
+        host: redis-service
+        port: 6379
+        timeout: 2000ms
+        lettuce:
+          pool:
+            max-active: 8
+            max-idle: 8
+            min-idle: 0
+            
+      # RabbitMQ Configuration (for message queuing)
+      rabbitmq:
+        host: rabbitmq-service
+        port: 5672
+        username: guest
+        password: guest
+        
+    # Custom Application Properties
+    app:
+      jwt:
+        secret: mySecretKey
+        expiration: 86400000 # 24 hours
+      websocket:
+        allowed-origins: "*"
+      message:
+        batch-size: 100
+        max-fanout: 10000
+        
+    # Logging Configuration
+    logging:
+      level:
+        com.example.imservice: INFO
+        org.springframework.web.socket: WARN
+        org.springframework.security: WARN
+      pattern:
+        console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+      
+    # Management endpoints
+    management:
+      endpoints:
+        web:
+          exposure:
+            include: health,info,metrics,prometheus
+      endpoint:
+        health:
+          show-details: always

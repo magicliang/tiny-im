@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>IM移动客户端</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            height: 100vh;
+            overflow: hidden;
+        }
+        
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 15px 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 20px;
+            margin-bottom: 10px;
+        }
+        
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ff4757;
+        }
+        
+        .status-dot.connected {
+            background: #2ed573;
+        }
+        
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .tabs {
+            display: flex;
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            background: none;
+            border: none;
+            font-size: 14px;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .tab.active {
+            color: #667eea;
+            border-bottom: 2px solid #667eea;
+            background: #f8f9ff;
+        }
+        
+        .tab-content {
+            flex: 1;
+            overflow: hidden;
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* 聊天界面 */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: white;
+        }
+        
+        .messages-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            background: #fafafa;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+        }
+        
+        .message.sent {
+            flex-direction: row-reverse;
+        }
+        
+        .message-bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+        
+        .message.sent .message-bubble {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .message.received .message-bubble {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .message-time {
+            font-size: 11px;
+            color: #999;
+            margin: 0 8px;
+        }
+        
+        .typing-indicator {
+            display: none;
+            padding: 10px 15px;
+            font-style: italic;
+            color: #666;
+            font-size: 13px;
+        }
+        
+        .input-area {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .input-container {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            background: #f5f5f5;
+            border-radius: 20px;
+            padding: 8px;
+        }
+        
+        .message-input {
+            flex: 1;
+            border: none;
+            background: none;
+            padding: 8px 12px;
+            font-size: 14px;
+            resize: none;
+            max-height: 100px;
+            outline: none;
+        }
+        
+        .send-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s ease;
+        }
+        
+        .send-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* 设置界面 */
+        .settings-container {
+            flex: 1;
+            overflow-y: auto;
+            background: white;
+        }
+        
+        .settings-section {
+            padding: 20px 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .settings-section h3 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            background: #fafafa;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 10px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #666;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* 日志界面 */
+        .logs-container {
+            flex: 1;
+            overflow-y: auto;
+            background: #1a1a1a;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            padding: 15px;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+            line-height: 1.4;
+        }
+        
+        .log-entry.info {
+            color: #00bfff;
+        }
+        
+        .log-entry.success {
+            color: #00ff00;
+        }
+        
+        .log-entry.error {
+            color: #ff4757;
+        }
+        
+        .log-entry.warning {
+            color: #ffa502;
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 480px) {
+            .header {
+                padding: 15px 10px 10px;
+            }
+            
+            .header h1 {
+                font-size: 18px;
+            }
+            
+            .messages-area {
+                padding: 10px;
+            }
+            
+            .input-area {
+                padding: 10px;
+            }
+            
+            .settings-section {
+                padding: 15px 10px;
+            }
+        }
+        
+        /* 动画效果 */
+        .message {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="header">
+            <h1>IM 即时通讯</h1>
+            <div class="connection-status">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">未连接</span>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('chat')">聊天</button>
+                <button class="tab" onclick="switchTab('settings')">设置</button>
+                <button class="tab" onclick="switchTab('logs')">日志</button>
+            </div>
+            
+            <!-- 聊天界面 -->
+            <div class="tab-content active" id="chatTab">
+                <div class="chat-container">
+                    <div class="messages-area" id="messagesArea">
+                        <div class="typing-indicator" id="typingIndicator">
+                            对方正在输入<span class="pulse">...</span>
+                        </div>
+                    </div>
+                    <div class="input-area">
+                        <div class="input-container">
+                            <textarea 
+                                class="message-input" 
+                                id="messageInput" 
+                                placeholder="输入消息..."
+                                rows="1"
+                                disabled
+                            ></textarea>
+                            <button class="send-btn" id="sendBtn" disabled>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M2,21L23,12L2,3V10L17,12L2,14V21Z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 设置界面 -->
+            <div class="tab-content" id="settingsTab">
+                <div class="settings-container">
+                    <div class="settings-section">
+                        <h3>连接设置</h3>
+                        <div class="form-group">
+                            <label>用户ID</label>
+                            <input type="text" id="userId" value="user123" placeholder="输入用户ID">
+                        </div>
+                        <div class="form-group">
+                            <label>会话ID</label>
+                            <input type="text" id="conversationId" value="1" placeholder="输入会话ID">
+                        </div>
+                        <div class="form-group">
+                            <label>服务器地址</label>
+                            <input type="text" id="serverUrl" value="ws://localhost:8080/ws" placeholder="WebSocket地址">
+                        </div>
+                        <button class="btn btn-primary" id="connectBtn">连接</button>
+                        <button class="btn btn-secondary" id="disconnectBtn" disabled>断开连接</button>
+                    </div>
+                    
+                    <div class="settings-section">
+                        <h3>用户状态</h3>
+                        <div class="form-group">
+                            <label>在线状态</label>
+                            <select id="presenceStatus" disabled>
+                                <option value="ONLINE">在线</option>
+                                <option value="AWAY">离开</option>
+                                <option value="BUSY">忙碌</option>
+                                <option value="INVISIBLE">隐身</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-secondary" id="updatePresenceBtn" disabled>更新状态</button>
+                    </div>
+                    
+                    <div class="settings-section">
+                        <h3>测试功能</h3>
+                        <button class="btn btn-secondary" id="pingBtn" disabled>发送心跳</button>
+                        <button class="btn btn-secondary" id="typingBtn" disabled>切换输入状态</button>
+                        <button class="btn btn-secondary" id="clearLogsBtn">清空日志</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 日志界面 -->
+            <div class="tab-content" id="logsTab">
+                <div class="logs-container" id="logsContainer">
+                    <!-- 日志内容将在这里显示 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class MobileIMClient {
+            constructor() {
+                this.socket = null;
+                this.isConnected = false;
+                this.isTyping = false;
+                this.messageQueue = [];
+                
+                this.initializeEventListeners();
+                this.log('移动IM客户端已初始化', 'info');
+            }
+            
+            initializeEventListeners() {
+                // 连接控制
+                document.getElementById('connectBtn').addEventListener('click', () => this.connect());
+                document.getElementById('disconnectBtn').addEventListener('click', () => this.disconnect());
+                
+                // 消息发送
+                document.getElementById('sendBtn').addEventListener('click', () => this.sendMessage());
+                document.getElementById('messageInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.sendMessage();
+                    }
+                });
+                
+                // 自动调整输入框高度
+                document.getElementById('messageInput').addEventListener('input', (e) => {
+                    e.target.style.height = 'auto';
+                    e.target.style.height = Math.min(e.target.scrollHeight, 100) + 'px';
+                });
+                
+                // 测试功能
+                document.getElementById('pingBtn').addEventListener('click', () => this.sendPing());
+                document.getElementById('typingBtn').addEventListener('click', () => this.toggleTyping());
+                document.getElementById('updatePresenceBtn').addEventListener('click', () => this.updatePresence());
+                document.getElementById('clearLogsBtn').addEventListener('click', () => this.clearLogs());
+            }
+            
+            connect() {
+                const userId = document.getElementById('userId').value.trim();
+                const serverUrl = document.getElementById('serverUrl').value.trim();
+                
+                if (!userId || !serverUrl) {
+                    this.log('请填写用户ID和服务器地址', 'error');
+                    return;
+                }
+                
+                try {
+                    this.log(`正在连接到 ${serverUrl}...`, 'info');
+                    this.socket = new WebSocket(`${serverUrl}?userId=${encodeURIComponent(userId)}`);
+                    
+                    this.socket.onopen = () => {
+                        this.isConnected = true;
+                        this.updateConnectionStatus(true);
+                        this.log('WebSocket连接已建立', 'success');
+                        
+                        // 处理队列中的消息
+                        this.processMessageQueue();
+                    };
+                    
+                    this.socket.onmessage = (event) => {
+                        this.handleMessage(event.data);
+                    };
+                    
+                    this.socket.onclose = (event) => {
+                        this.isConnected = false;
+                        this.updateConnectionStatus(false);
+                        this.log(`WebSocket连接已关闭 (代码: ${event.code})`, 'warning');
+                        
+                        // 尝试重连
+                        if (event.code !== 1000) {
+                            setTimeout(() => this.reconnect(), 3000);
+                        }
+                    };
+                    
+                    this.socket.onerror = (error) => {
+                        this.log('WebSocket连接错误', 'error');
+                        console.error('WebSocket error:', error);
+                    };
+                    
+                } catch (error) {
+                    this.log(`连接失败: ${error.message}`, 'error');
+                }
+            }
+            
+            disconnect() {
+                if (this.socket) {
+                    this.socket.close(1000, 'User disconnected');
+                    this.socket = null;
+                }
+                this.isConnected = false;
+                this.updateConnectionStatus(false);
+                this.log('已断开连接', 'info');
+            }
+            
+            reconnect() {
+                if (!this.isConnected) {
+                    this.log('尝试重新连接...', 'info');
+                    this.connect();
+                }
+            }
+            
+            sendMessage() {
+                const messageInput = document.getElementById('messageInput');
+                const content = messageInput.value.trim();
+                
+                if (!content) return;
+                
+                const conversationId = document.getElementById('conversationId').value;
+                const message = {
+                    type: 'message',
+                    data: {
+                        content: content,
+                        conversationId: conversationId,
+                        timestamp: new Date().toISOString()
+                    }
+                };
+                
+                if (this.isConnected && this.socket) {
+                    this.socket.send(JSON.stringify(message));
+                    this.addMessageToUI(content, true);
+                    this.log(`发送消息: ${content}`, 'info');
+                } else {
+                    this.messageQueue.push(message);
+                    this.log('消息已加入队列，等待连接', 'warning');
+                }
+                
+                messageInput.value = '';
+                messageInput.style.height = 'auto';
+            }
+            
+            sendPing() {
+                if (!this.isConnected) return;
+                
+                const pingMessage = {
+                    type: 'ping',
+                    data: {
+                        timestamp: new Date().toISOString()
+                    }
+                };
+                
+                this.socket.send(JSON.stringify(pingMessage));
+                this.log('发送心跳包', 'info');
+            }
+            
+            toggleTyping() {
+                if (!this.isConnected) return;
+                
+                this.isTyping = !this.isTyping;
+                const conversationId = document.getElementById('conversationId').value;
+                
+                const typingMessage = {
+                    type: 'typing',
+                    data: {
+                        conversationId: conversationId,
+                        isTyping: this.isTyping
+                    }
+                };
+                
+                this.socket.send(JSON.stringify(typingMessage));
+                this.log(`输入状态: ${this.isTyping ? '正在输入' : '停止输入'}`, 'info');
+                
+                const typingBtn = document.getElementById('typingBtn');
+                typingBtn.textContent = this.isTyping ? '停止输入' : '开始输入';
+            }
+            
+            updatePresence() {
+                if (!this.isConnected) return;
+                
+                const status = document.getElementById('presenceStatus').value;
+                
+                const presenceMessage = {
+                    type: 'presence_update',
+                    data: {
+                        status: status
+                    }
+                };
+                
+                this.socket.send(JSON.stringify(presenceMessage));
+                this.log(`状态更新为: ${status}`, 'info');
+            }
+            
+            handleMessage(data) {
+                try {
+                    const message = JSON.parse(data);
+                    this.log(`收到消息: ${JSON.stringify(message)}`, 'success');
+                    
+                    switch (message.type) {
+                        case 'pong':
+                            this.log('收到心跳响应', 'success');
+                            break;
+                        case 'connection_confirmed':
+                            this.log(`连接确认，用户ID: ${message.data}`, 'success');
+                            break;
+                        case 'message':
+                            this.addMessageToUI(message.data.content, false);
+                            break;
+                        case 'typing_indicator':
+                            this.showTypingIndicator(message.data.isTyping);
+                            break;
+                        case 'presence_update':
+                            this.log(`用户 ${message.data.userId} 状态: ${message.data.status}`, 'info');
+                            break;
+                        case 'error':
+                            this.log(`服务器错误: ${message.data}`, 'error');
+                            break;
+                        default:
+                            this.log(`未知消息类型: ${message.type}`, 'warning');
+                    }
+                } catch (error) {
+                    this.log(`消息解析失败: ${data}`, 'error');
+                }
+            }
+            
+            addMessageToUI(content, isSent) {
+                const messagesArea = document.getElementById('messagesArea');
+                const typingIndicator = document.getElementById('typingIndicator');
+                
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${isSent ? 'sent' : 'received'}`;
+                
+                const bubbleDiv = document.createElement('div');
+                bubbleDiv.className = 'message-bubble';
+                bubbleDiv.textContent = content;
+                
+                const timeDiv = document.createElement('div');
+                timeDiv.className = 'message-time';
+                timeDiv.textContent = new Date().toLocaleTimeString('zh-CN', {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                
+                messageDiv.appendChild(bubbleDiv);
+                messageDiv.appendChild(timeDiv);
+                
+                messagesArea.insertBefore(messageDiv, typingIndicator);
+                messagesArea.scrollTop = messagesArea.scrollHeight;
+            }
+            
+            showTypingIndicator(isTyping) {
+                const indicator = document.getElementById('typingIndicator');
+                indicator.style.display = isTyping ? 'block' : 'none';
+                
+                if (isTyping) {
+                    const messagesArea = document.getElementById('messagesArea');
+                    messagesArea.scrollTop = messagesArea.scrollHeight;
+                }
+            }
+            
+            processMessageQueue() {
+                while (this.messageQueue.length > 0 && this.isConnected) {
+                    const message = this.messageQueue.shift();
+                    this.socket.send(JSON.stringify(message));
+                    this.log('发送队列中的消息', 'info');
+                }
+            }
+            
+            updateConnectionStatus(connected) {
+                const statusDot = document.getElementById('statusDot');
+                const statusText = document.getElementById('statusText');
+                const connectBtn = document.getElementById('connectBtn');
+                const disconnectBtn = document.getElementById('disconnectBtn');
+                const messageInput = document.getElementById('messageInput');
+                const sendBtn = document.getElementById('sendBtn');
+                const pingBtn = document.getElementById('pingBtn');
+                const typingBtn = document.getElementById('typingBtn');
+                const presenceSelect = document.getElementById('presenceStatus');
+                const updatePresenceBtn = document.getElementById('updatePresenceBtn');
+                
+                if (connected) {
+                    statusDot.classList.add('connected');
+                    statusText.textContent = '已连接';
+                    connectBtn.disabled = true;
+                    disconnectBtn.disabled = false;
+                    messageInput.disabled = false;
+                    sendBtn.disabled = false;
+                    pingBtn.disabled = false;
+                    typingBtn.disabled = false;
+                    presenceSelect.disabled = false;
+                    updatePresenceBtn.disabled = false;
+                } else {
+                    statusDot.classList.remove('connected');
+                    statusText.textContent = '未连接';
+                    connectBtn.disabled = false;
+                    disconnectBtn.disabled = true;
+                    messageInput.disabled = true;
+                    sendBtn.disabled = true;
+                    pingBtn.disabled = true;
+                    typingBtn.disabled = true;
+                    presenceSelect.disabled = true;
+                    updatePresenceBtn.disabled = true;
+                }
+            }
+            
+            log(message, type = 'info') {
+                const logsContainer = document.getElementById('logsContainer');
+                const logEntry = document.createElement('div');
+                logEntry.className = `log-entry ${type}`;
+                
+                const timestamp = new Date().toLocaleTimeString('zh-CN');
+                logEntry.textContent = `[${timestamp}] ${message}`;
+                
+                logsContainer.appendChild(logEntry);
+                logsContainer.scrollTop = logsContainer.scrollHeight;
+                
+                // 限制日志条数
+                const logs = logsContainer.children;
+                if (logs.length > 1000) {
+                    logsContainer.removeChild(logs[0]);
+                }
+            }
+            
+            clearLogs() {
+                document.getElementById('logsContainer').innerHTML = '';
+                this.log('日志已清空', 'info');
+            }
+        }
+        
+        // 标签页切换功能
+        function switchTab(tabName) {
+            // 移除所有活动状态
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            // 激活选中的标签页
+            event.target.classList.add('active');
+            document.getElementById(tabName + 'Tab').classList.add('active');
+        }
+        
+        // 初始化应用
+        document.addEventListener('DOMContentLoaded', () => {
+            new MobileIMClient();
+        });
+        
+        // 防止页面缩放
+        document.addEventListener('touchstart', function(event) {
+            if (event.touches.length > 1) {
+                event.preventDefault();
+            }
+        });
+        
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function(event) {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+    </script>
+</body>
+</html>

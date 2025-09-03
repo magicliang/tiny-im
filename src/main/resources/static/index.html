@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IM Service Test Client</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .connection-panel {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        
+        .status {
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-weight: bold;
+        }
+        
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .chat-container {
+            display: flex;
+            gap: 20px;
+            height: 500px;
+        }
+        
+        .messages-panel {
+            flex: 2;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .messages-header {
+            background: #007bff;
+            color: white;
+            padding: 10px;
+            border-radius: 5px 5px 0 0;
+        }
+        
+        .messages-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            background: #fafafa;
+        }
+        
+        .message {
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: 5px;
+            max-width: 70%;
+        }
+        
+        .message.sent {
+            background: #007bff;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+        
+        .message.received {
+            background: #e9ecef;
+            color: #333;
+        }
+        
+        .message-input {
+            display: flex;
+            padding: 10px;
+            border-top: 1px solid #ddd;
+            gap: 10px;
+        }
+        
+        .controls-panel {
+            flex: 1;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+            box-sizing: border-box;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .logs {
+            height: 200px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+        }
+        
+        .log-entry.info {
+            color: #007bff;
+        }
+        
+        .log-entry.success {
+            color: #28a745;
+        }
+        
+        .log-entry.error {
+            color: #dc3545;
+        }
+        
+        .typing-indicator {
+            font-style: italic;
+            color: #666;
+            padding: 5px 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>IM Service Test Client</h1>
+        <p>WebSocket-based Instant Messaging Test Interface</p>
+    </div>
+
+    <div class="container">
+        <div class="connection-panel">
+            <label for="userId">User ID:</label>
+            <input type="number" id="userId" value="1" min="1">
+            
+            <label for="serverUrl">Server URL:</label>
+            <input type="text" id="serverUrl" value="ws://localhost:8080/ws" style="width: 200px;">
+            
+            <button id="connectBtn" class="btn btn-success">Connect</button>
+            <button id="disconnectBtn" class="btn btn-danger" disabled>Disconnect</button>
+            
+            <span id="connectionStatus" class="status disconnected">Disconnected</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="chat-container">
+            <div class="messages-panel">
+                <div class="messages-header">
+                    <h3>Messages</h3>
+                </div>
+                <div class="messages-list" id="messagesList">
+                    <div class="typing-indicator" id="typingIndicator" style="display: none;">
+                        Someone is typing...
+                    </div>
+                </div>
+                <div class="message-input">
+                    <input type="text" id="messageInput" placeholder="Type your message..." disabled>
+                    <button id="sendBtn" class="btn btn-primary" disabled>Send</button>
+                </div>
+            </div>
+
+            <div class="controls-panel">
+                <h3>Controls</h3>
+                
+                <div class="form-group">
+                    <label for="conversationId">Conversation ID:</label>
+                    <input type="number" id="conversationId" value="1" min="1">
+                </div>
+                
+                <div class="form-group">
+                    <label for="messageType">Message Type:</label>
+                    <select id="messageType">
+                        <option value="TEXT">Text</option>
+                        <option value="IMAGE">Image</option>
+                        <option value="FILE">File</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <button id="pingBtn" class="btn btn-primary" disabled>Send Ping</button>
+                    <button id="typingBtn" class="btn btn-primary" disabled>Toggle Typing</button>
+                </div>
+                
+                <div class="form-group">
+                    <label for="presenceStatus">Presence Status:</label>
+                    <select id="presenceStatus" disabled>
+                        <option value="ONLINE">Online</option>
+                        <option value="AWAY">Away</option>
+                        <option value="BUSY">Busy</option>
+                        <option value="OFFLINE">Offline</option>
+                    </select>
+                    <button id="updatePresenceBtn" class="btn btn-primary" disabled>Update</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h3>Connection Logs</h3>
+        <div class="logs" id="logs"></div>
+        <button id="clearLogsBtn" class="btn btn-primary">Clear Logs</button>
+    </div>
+
+    <script>
+        class IMTestClient {
+            constructor() {
+                this.socket = null;
+                this.isConnected = false;
+                this.isTyping = false;
+                this.userId = null;
+                
+                this.initializeEventListeners();
+            }
+            
+            initializeEventListeners() {
+                // Connection controls
+                document.getElementById('connectBtn').addEventListener('click', () => this.connect());
+                document.getElementById('disconnectBtn').addEventListener('click', () => this.disconnect());
+                
+                // Message controls
+                document.getElementById('sendBtn').addEventListener('click', () => this.sendMessage());
+                document.getElementById('messageInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.sendMessage();
+                    }
+                });
+                
+                // WebSocket controls
+                document.getElementById('pingBtn').addEventListener('click', () => this.sendPing());
+                document.getElementById('typingBtn').addEventListener('click', () => this.toggleTyping());
+                document.getElementById('updatePresenceBtn').addEventListener('click', () => this.updatePresence());
+                
+                // Utility controls
+                document.getElementById('clearLogsBtn').addEventListener('click', () => this.clearLogs());
+            }
+            
+            connect() {
+                const userId = document.getElementById('userId').value;
+                const serverUrl = document.getElementById('serverUrl').value;
+                
+                if (!userId || !serverUrl) {
+                    this.log('Please enter User ID and Server URL', 'error');
+                    return;
+                }
+                
+                this.userId = userId;
+                const wsUrl = `${serverUrl}?userId=${userId}`;
+                
+                this.log(`Connecting to ${wsUrl}...`, 'info');
+                
+                try {
+                    this.socket = new WebSocket(wsUrl);
+                    
+                    this.socket.onopen = (event) => {
+                        this.isConnected = true;
+                        this.updateConnectionStatus(true);
+                        this.log('Connected successfully', 'success');
+                    };
+                    
+                    this.socket.onmessage = (event) => {
+                        this.handleMessage(event.data);
+                    };
+                    
+                    this.socket.onclose = (event) => {
+                        this.isConnected = false;
+                        this.updateConnectionStatus(false);
+                        this.log(`Connection closed: ${event.code} - ${event.reason}`, 'error');
+                    };
+                    
+                    this.socket.onerror = (error) => {
+                        this.log(`WebSocket error: ${error}`, 'error');
+                    };
+                    
+                } catch (error) {
+                    this.log(`Connection failed: ${error.message}`, 'error');
+                }
+            }
+            
+            disconnect() {
+                if (this.socket) {
+                    this.socket.close();
+                    this.socket = null;
+                }
+                this.isConnected = false;
+                this.updateConnectionStatus(false);
+                this.log('Disconnected', 'info');
+            }
+            
+            sendMessage() {
+                const messageInput = document.getElementById('messageInput');
+                const message = messageInput.value.trim();
+                
+                if (!message || !this.isConnected) {
+                    return;
+                }
+                
+                const conversationId = document.getElementById('conversationId').value;
+                const messageType = document.getElementById('messageType').value;
+                
+                // Send via REST API (simulated)
+                this.log(`Sending message: "${message}" to conversation ${conversationId}`, 'info');
+                
+                // Add to UI immediately
+                this.addMessageToUI(message, true);
+                messageInput.value = '';
+                
+                // In a real implementation, you would send this via REST API
+                // fetch('/api/messages', { method: 'POST', ... })
+            }
+            
+            sendPing() {
+                if (!this.isConnected) return;
+                
+                const pingMessage = {
+                    type: 'ping',
+                    data: {}
+                };
+                
+                this.socket.send(JSON.stringify(pingMessage));
+                this.log('Ping sent', 'info');
+            }
+            
+            toggleTyping() {
+                if (!this.isConnected) return;
+                
+                this.isTyping = !this.isTyping;
+                const conversationId = document.getElementById('conversationId').value;
+                
+                const typingMessage = {
+                    type: 'typing',
+                    data: {
+                        conversationId: conversationId,
+                        isTyping: this.isTyping
+                    }
+                };
+                
+                this.socket.send(JSON.stringify(typingMessage));
+                this.log(`Typing indicator: ${this.isTyping ? 'ON' : 'OFF'}`, 'info');
+                
+                document.getElementById('typingBtn').textContent = 
+                    this.isTyping ? 'Stop Typing' : 'Start Typing';
+            }
+            
+            updatePresence() {
+                if (!this.isConnected) return;
+                
+                const status = document.getElementById('presenceStatus').value;
+                
+                const presenceMessage = {
+                    type: 'presence_update',
+                    data: {
+                        status: status
+                    }
+                };
+                
+                this.socket.send(JSON.stringify(presenceMessage));
+                this.log(`Presence updated to: ${status}`, 'info');
+            }
+            
+            handleMessage(data) {
+                try {
+                    const message = JSON.parse(data);
+                    this.log(`Received: ${JSON.stringify(message)}`, 'success');
+                    
+                    switch (message.type) {
+                        case 'pong':
+                            this.log('Pong received', 'success');
+                            break;
+                        case 'connection_confirmed':
+                            this.log(`Connection confirmed for user ${message.data}`, 'success');
+                            break;
+                        case 'message':
+                            this.addMessageToUI(message.data.content, false);
+                            break;
+                        case 'typing_indicator':
+                            this.showTypingIndicator(message.data.isTyping);
+                            break;
+                        case 'presence_update':
+                            this.log(`User ${message.data.userId} is now ${message.data.status}`, 'info');
+                            break;
+                        case 'error':
+                            this.log(`Server error: ${message.data}`, 'error');
+                            break;
+                        default:
+                            this.log(`Unknown message type: ${message.type}`, 'info');
+                    }
+                } catch (error) {
+                    this.log(`Failed to parse message: ${data}`, 'error');
+                }
+            }
+            
+            addMessageToUI(content, isSent) {
+                const messagesList = document.getElementById('messagesList');
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${isSent ? 'sent' : 'received'}`;
+                messageDiv.textContent = content;
+                
+                messagesList.insertBefore(messageDiv, document.getElementById('typingIndicator'));
+                messagesList.scrollTop = messagesList.scrollHeight;
+            }
+            
+            showTypingIndicator(isTyping) {
+                const indicator = document.getElementById('typingIndicator');
+                indicator.style.display = isTyping ? 'block' : 'none';
+                
+                if (isTyping) {
+                    const messagesList = document.getElementById('messagesList');
+                    messagesList.scrollTop = messagesList.scrollHeight;
+                }
+            }
+            
+            updateConnectionStatus(connected) {
+                const statusElement = document.getElementById('connectionStatus');
+                const connectBtn = document.getElementById('connectBtn');
+                const disconnectBtn = document.getElementById('disconnectBtn');
+                const messageInput = document.getElementById('messageInput');
+                const sendBtn = document.getElementById('sendBtn');
+                const pingBtn = document.getElementById('pingBtn');
+                const typingBtn = document.getElementById('typingBtn');
+                const presenceSelect = document.getElementById('presenceStatus');
+                const updatePresenceBtn = document.getElementById('updatePresenceBtn');
+                
+                if (connected) {
+                    statusElement.textContent = 'Connected';
+                    statusElement.className = 'status connected';
+                    connectBtn.disabled = true;
+                    disconnectBtn.disabled = false;
+                    messageInput.disabled = false;
+                    sendBtn.disabled = false;
+                    pingBtn.disabled = false;
+                    typingBtn.disabled = false;
+                    presenceSelect.disabled = false;
+                    updatePresenceBtn.disabled = false;
+                } else {
+                    statusElement.textContent = 'Disconnected';
+                    statusElement.className = 'status disconnected';
+                    connectBtn.disabled = false;
+                    disconnectBtn.disabled = true;
+                    messageInput.disabled = true;
+                    sendBtn.disabled = true;
+                    pingBtn.disabled = true;
+                    typingBtn.disabled = true;
+                    presenceSelect.disabled = true;
+                    updatePresenceBtn.disabled = true;
+                }
+            }
+            
+            log(message, type = 'info') {
+                const logs = document.getElementById('logs');
+                const logEntry = document.createElement('div');
+                logEntry.className = `log-entry ${type}`;
+                
+                const timestamp = new Date().toLocaleTimeString();
+                logEntry.textContent = `[${timestamp}] ${message}`;
+                
+                logs.appendChild(logEntry);
+                logs.scrollTop = logs.scrollHeight;
+            }
+            
+            clearLogs() {
+                document.getElementById('logs').innerHTML = '';
+            }
+        }
+        
+        // Initialize the test client when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new IMTestClient();
+        });
+    </script>
+</body>
+</html>

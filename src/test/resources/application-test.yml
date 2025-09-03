@@ -1,0 +1,58 @@
+server:
+  port: 0  # Random port for testing
+
+spring:
+  application:
+    name: im-service-test
+  
+  # H2 Database Configuration for testing
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+    
+  h2:
+    console:
+      enabled: false
+      
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: false
+        
+  # Embedded Redis for testing
+  redis:
+    host: localhost
+    port: 6370  # Different port to avoid conflicts
+    timeout: 1000ms
+    
+# Custom Application Properties for testing
+app:
+  jwt:
+    secret: testSecretKey
+    expiration: 3600000 # 1 hour for testing
+  websocket:
+    allowed-origins: "*"
+  message:
+    batch-size: 10      # Smaller batch size for testing
+    max-fanout: 100     # Lower threshold for testing
+    
+# Logging Configuration for testing
+logging:
+  level:
+    com.example.imservice: DEBUG
+    org.springframework.web.socket: WARN
+    org.springframework.security: WARN
+    org.springframework.test: INFO
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+    
+# Disable management endpoints in tests
+management:
+  endpoints:
+    enabled-by-default: false
