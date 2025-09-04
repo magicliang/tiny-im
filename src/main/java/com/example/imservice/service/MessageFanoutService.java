@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
 @Slf4j
 public class MessageFanoutService {
     
-    @Autowired
+    @Autowired(required = false)
     private RedisTemplate<String, Object> redisTemplate;
     
     @Autowired
@@ -116,7 +116,11 @@ public class MessageFanoutService {
         
         // Use Redis pub/sub for high fanout scenarios
         String channel = MESSAGE_CHANNEL_PREFIX + message.getConversationId();
-        redisTemplate.convertAndSend(channel, message);
+        try {
+            redisTemplate.convertAndSend(channel, message);
+        } catch (Exception e) {
+            log.warn("Redis not available, cannot publish message to channel {}: {}", channel, e.getMessage());
+        }
         
         // Also queue the message for offline users
         return CompletableFuture.runAsync(() -> {
@@ -168,31 +172,49 @@ public class MessageFanoutService {
      * Check if user is currently online
      */
     private boolean isUserOnline(Long userId) {
-        return redisTemplate.opsForSet().isMember(ONLINE_USERS_KEY, userId.toString());
+        try {
+            return redisTemplate.opsForSet().isMember(ONLINE_USERS_KEY, userId.toString());
+        } catch (Exception e) {
+            log.warn("Redis not available, assuming user {} is online: {}", userId, e.getMessage());
+            return true; // Assume user is online when Redis is not available
+        }
     }
     
     /**
      * Mark user as online
      */
     public void markUserOnline(Long userId) {
-        redisTemplate.opsForSet().add(ONLINE_USERS_KEY, userId.toString());
-        redisTemplate.expire(ONLINE_USERS_KEY, 1, TimeUnit.HOURS);
-        log.debug("User {} marked as online", userId);
+        try {
+            redisTemplate.opsForSet().add(ONLINE_USERS_KEY, userId.toString());
+            redisTemplate.expire(ONLINE_USERS_KEY, 1, TimeUnit.HOURS);
+            log.debug("User {} marked as online", userId);
+        } catch (Exception e) {
+            log.warn("Redis not available, cannot mark user {} as online: {}", userId, e.getMessage());
+        }
     }
     
     /**
      * Mark user as offline
      */
     public void markUserOffline(Long userId) {
-        redisTemplate.opsForSet().remove(ONLINE_USERS_KEY, userId.toString());
-        log.debug("User {} marked as offline", userId);
+        try {
+            redisTemplate.opsForSet().remove(ONLINE_USERS_KEY, userId.toString());
+            log.debug("User {} marked as offline", userId);
+        } catch (Exception e) {
+            log.warn("Redis not available, cannot mark user {} as offline: {}", userId, e.getMessage());
+        }
     }
     
     /**
      * Get online user count
      */
     public long getOnlineUserCount() {
-        return redisTemplate.opsForSet().size(ONLINE_USERS_KEY);
+        try {
+            return redisTemplate.opsForSet().size(ONLINE_USERS_KEY);
+        } catch (Exception e) {
+            log.warn("Redis not available, cannot get online user count: {}", e.getMessage());
+            return 0; // Return 0 when Redis is not available
+        }
     }
     
     /**

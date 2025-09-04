@@ -71,6 +71,12 @@
             <groupId>it.ozimov</groupId>
             <artifactId>embedded-redis</artifactId>
             <version>0.7.3</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-simple</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
 
         <!-- JSON Processing -->
@@ -112,12 +118,7 @@
             <scope>test</scope>
         </dependency>
 
-        <dependency>
-            <groupId>org.testcontainers</groupId>
-            <artifactId>redis</artifactId>
-            <version>1.17.6</version>
-            <scope>test</scope>
-        </dependency>
+        <!-- Redis test container is not needed for basic Redis functionality -->
 
         <!-- Utilities -->
         <dependency>

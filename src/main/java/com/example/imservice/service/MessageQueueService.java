@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 public class MessageQueueService {
     
-    @Autowired
+    @Autowired(required = false)
     private RedisTemplate<String, Object> redisTemplate;
     
     @Autowired
@@ -37,6 +37,11 @@ public class MessageQueueService {
      * Queue message for a specific user (offline delivery)
      */
     public void queueMessageForUser(MessageDto message, Long userId) {
+        if (redisTemplate == null) {
+            log.warn("Redis not available, cannot queue message {} for user {}", message.getId(), userId);
+            return;
+        }
+        
         try {
             String queueKey = OFFLINE_QUEUE_PREFIX + userId;
             String messageJson = objectMapper.writeValueAsString(message);
@@ -65,6 +70,11 @@ public class MessageQueueService {
      * Queue message for retry
      */
     public void queueMessageForRetry(MessageDto message, Long userId) {
+        if (redisTemplate == null) {
+            log.warn("Redis not available, cannot queue message {} for retry for user {}", message.getId(), userId);
+            return;
+        }
+        
         try {
             String retryKey = RETRY_QUEUE_PREFIX + userId;
             RetryMessage retryMessage = new RetryMessage(message, userId, 1, System.currentTimeMillis());
@@ -83,6 +93,11 @@ public class MessageQueueService {
      * Get queued messages for a user when they come online
      */
     public List<MessageDto> getQueuedMessages(Long userId) {
+        if (redisTemplate == null) {
+            log.warn("Redis not available, cannot get queued messages for user {}", userId);
+            return java.util.Collections.emptyList();
+        }
+        
         String queueKey = OFFLINE_QUEUE_PREFIX + userId;
         List<Object> queuedMessages = redisTemplate.opsForList().range(queueKey, 0, -1);
         
@@ -106,13 +121,22 @@ public class MessageQueueService {
     public void processRetryQueue() {
         log.debug("Processing retry queue...");
         
-        Set<String> retryKeys = redisTemplate.keys(RETRY_QUEUE_PREFIX + "*");
-        if (retryKeys == null || retryKeys.isEmpty()) {
+        if (redisTemplate == null) {
+            log.debug("Redis not available, skipping retry queue processing");
             return;
         }
         
-        for (String retryKey : retryKeys) {
-            processRetryQueueForKey(retryKey);
+        try {
+            Set<String> retryKeys = redisTemplate.keys(RETRY_QUEUE_PREFIX + "*");
+            if (retryKeys == null || retryKeys.isEmpty()) {
+                return;
+            }
+            
+            for (String retryKey : retryKeys) {
+                processRetryQueueForKey(retryKey);
+            }
+        } catch (Exception e) {
+            log.warn("Redis not available, skipping retry queue processing: {}", e.getMessage());
         }
     }
     
@@ -185,6 +209,11 @@ public class MessageQueueService {
      * Queue retry message back to retry queue
      */
     private void queueRetryMessage(RetryMessage retryMessage) {
+        if (redisTemplate == null) {
+            log.warn("Redis not available, cannot queue retry message for user {}", retryMessage.getUserId());
+            return;
+        }
+        
         try {
             String retryKey = RETRY_QUEUE_PREFIX + retryMessage.getUserId();
             String messageJson = objectMapper.writeValueAsString(retryMessage);
@@ -198,6 +227,11 @@ public class MessageQueueService {
      * Move message to failed queue
      */
     private void moveToFailedQueue(RetryMessage retryMessage) {
+        if (redisTemplate == null) {
+            log.warn("Redis not available, cannot move message to failed queue for user {}", retryMessage.getUserId());
+            return;
+        }
+        
         try {
             String failedKey = FAILED_QUEUE_PREFIX + retryMessage.getUserId();
             String messageJson = objectMapper.writeValueAsString(retryMessage);
@@ -212,6 +246,10 @@ public class MessageQueueService {
      * Check if user is online
      */
     private boolean isUserOnline(Long userId) {
+        if (redisTemplate == null) {
+            log.debug("Redis not available, assuming user {} is offline", userId);
+            return false;
+        }
         return redisTemplate.opsForSet().isMember("online_users", userId.toString());
     }
     
@@ -231,6 +269,10 @@ public class MessageQueueService {
      * Get queue size for a user
      */
     public long getQueueSize(Long userId) {
+        if (redisTemplate == null) {
+            log.warn("Redis not available, cannot get queue size for user {}", userId);
+            return 0;
+        }
         String queueKey = OFFLINE_QUEUE_PREFIX + userId;
         return redisTemplate.opsForList().size(queueKey);
     }
@@ -239,6 +281,10 @@ public class MessageQueueService {
      * Clear queue for a user
      */
     public void clearQueue(Long userId) {
+        if (redisTemplate == null) {
+            log.warn("Redis not available, cannot clear queue for user {}", userId);
+            return;
+        }
         String queueKey = OFFLINE_QUEUE_PREFIX + userId;
         redisTemplate.delete(queueKey);
         log.debug("Cleared queue for user {}", userId);

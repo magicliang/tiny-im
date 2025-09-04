@@ -81,7 +81,7 @@ public class WebSocketHandler implements org.springframework.web.socket.WebSocke
         try {
             // Parse incoming message
             String payload = message.getPayload().toString();
-            WebSocketHandler.WebSocketMessage wsMessage = objectMapper.readValue(payload, WebSocketHandler.WebSocketMessage.class);
+            WebSocketHandler.WebSocketMessageDto wsMessage = objectMapper.readValue(payload, WebSocketHandler.WebSocketMessageDto.class);
             
             // Handle different message types
             switch (wsMessage.getType()) {
@@ -185,7 +185,7 @@ public class WebSocketHandler implements org.springframework.web.socket.WebSocke
     /**
      * Handle typing indicator
      */
-    private void handleTypingIndicator(WebSocketSession session, Long userId, WebSocketMessage wsMessage) {
+    private void handleTypingIndicator(WebSocketSession session, Long userId, WebSocketMessageDto wsMessage) {
         try {
             Long conversationId = Long.parseLong(wsMessage.getData().get("conversationId").toString());
             Boolean isTyping = Boolean.parseBoolean(wsMessage.getData().get("isTyping").toString());
@@ -200,7 +200,7 @@ public class WebSocketHandler implements org.springframework.web.socket.WebSocke
     /**
      * Handle message read notification
      */
-    private void handleMessageRead(WebSocketSession session, Long userId, WebSocketMessage wsMessage) {
+    private void handleMessageRead(WebSocketSession session, Long userId, WebSocketMessageDto wsMessage) {
         try {
             Long messageId = Long.parseLong(wsMessage.getData().get("messageId").toString());
             
@@ -215,7 +215,7 @@ public class WebSocketHandler implements org.springframework.web.socket.WebSocke
     /**
      * Handle presence update
      */
-    private void handlePresenceUpdate(WebSocketSession session, Long userId, WebSocketMessage wsMessage) {
+    private void handlePresenceUpdate(WebSocketSession session, Long userId, WebSocketMessageDto wsMessage) {
         try {
             String status = wsMessage.getData().get("status").toString();
             
@@ -267,11 +267,11 @@ public class WebSocketHandler implements org.springframework.web.socket.WebSocke
     /**
      * WebSocket message class
      */
-    public static class WebSocketMessage {
+    public static class WebSocketMessageDto {
         private String type;
         private java.util.Map<String, Object> data;
         
-        public WebSocketMessage() {}
+        public WebSocketMessageDto() {}
         
         public String getType() { return type; }
         public void setType(String type) { this.type = type; }

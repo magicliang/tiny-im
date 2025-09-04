@@ -1,11 +1,14 @@
-server:
-  port: 0  # Random port for testing
-
 spring:
   application:
     name: im-service-test
   
-  # H2 Database Configuration for testing
+  # Disable Redis auto-configuration for H2-only setup
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+  
+  # H2 Test Database Configuration
   datasource:
     url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
     driver-class-name: org.h2.Driver
@@ -14,7 +17,8 @@ spring:
     
   h2:
     console:
-      enabled: false
+      enabled: true
+      path: /h2-console
       
   jpa:
     hibernate:
@@ -24,35 +28,28 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.H2Dialect
         format_sql: false
-        
-  # Embedded Redis for testing
-  redis:
-    host: localhost
-    port: 6370  # Different port to avoid conflicts
-    timeout: 1000ms
-    
-# Custom Application Properties for testing
-app:
-  jwt:
-    secret: testSecretKey
-    expiration: 3600000 # 1 hour for testing
-  websocket:
-    allowed-origins: "*"
-  message:
-    batch-size: 10      # Smaller batch size for testing
-    max-fanout: 100     # Lower threshold for testing
-    
-# Logging Configuration for testing
+
+# Disable security for testing
+security:
+  basic:
+    enabled: false
+
+# Logging Configuration for tests
 logging:
   level:
-    com.example.imservice: DEBUG
+    com.example.imservice: INFO
     org.springframework.web.socket: WARN
     org.springframework.security: WARN
-    org.springframework.test: INFO
+    org.hibernate: WARN
   pattern:
-    console: "%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
-    
-# Disable management endpoints in tests
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+# Management endpoints
 management:
   endpoints:
-    enabled-by-default: false
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
